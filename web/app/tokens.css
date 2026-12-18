@@ -1,0 +1,43 @@
+/* Tokens: build-spec §12 visual notes (no designer), 2026-12-19; softened for Fahad's [UI-CHANGE] redesign, 2026-12-19 */
+/*
+ * Tone: formal, serious, respectful, matter-of-fact (an internal decision tool for an organised services team).
+ * Design tokens: the single place for colors, fonts, radius, shadows and spacing.
+ * Tailwind v4 turns each variable into utilities, e.g. --color-accent ->
+ * bg-accent / text-accent / border-accent, --radius-md -> rounded-md, --shadow-card -> shadow-card.
+ * Hex values belong only in this file; components use utilities or var(--...).
+ */
+@theme {
+  /* Color */
+  --color-ground: #f6f7f9;          /* page background */
+  --color-surface: #ffffff;         /* cards, panels */
+  --color-subtle: #f1f3f6;          /* quiet fills inside cards */
+  --color-text: #141a24;            /* body text, headings */
+  --color-muted: #566072;           /* secondary text (4.5:1 on ground and surface) */
+  --color-accent: #2b4c7e;          /* the one accent: primary action, links (calm slate blue) */
+  --color-accent-contrast: #ffffff; /* text on accent (8.6:1) */
+  --color-accent-soft: #edf2f9;     /* quiet accent fill (chips, step numbers, notes) */
+  --color-border: #e3e7ed;          /* subtle card outlines, dividers */
+  --color-danger: #b42318;          /* errors, destructive actions */
+  --color-danger-soft: #fdf0ef;     /* error message fill */
+  --color-success: #0f6b4a;         /* "Follow up" */
+  --color-success-soft: #ebf6f1;
+  --color-warn: #8a4b00;            /* "Brief changed", "Run timed out" */
+  --color-warn-soft: #fff5e8;
+
+  /* Type. --font-brand and --font-brand-mono are set by next/font/local in app/layout.tsx. */
+  --font-sans: var(--font-brand), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-brand-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  /* Depth: soft, low shadows instead of heavy borders */
+  --shadow-card: 0 1px 2px rgb(20 26 36 / 0.04), 0 4px 16px rgb(20 26 36 / 0.05);
+  --shadow-pop: 0 8px 28px rgb(20 26 36 / 0.14);
+
+  /* Spacing: 4 px base. p-2 = 8px, p-4 = 16px, p-6 = 24px, p-8 = 32px. */
+  --spacing: 4px;
+}

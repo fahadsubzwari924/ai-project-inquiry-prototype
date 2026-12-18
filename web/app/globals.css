@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+html {
+  background: var(--color-ground);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Headings that receive focus after an in-app navigation (tabIndex -1) aren't controls: no outline. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* Light motion only: popovers, panels and toasts fade in. */
+@keyframes bd-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bd-in {
+  animation: bd-in 160ms ease-out;
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary .bd-caret {
+  transition: transform 160ms ease-out;
+}
+details[open] > summary .bd-caret {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-in,
+  details > summary .bd-caret {
+    animation: none;
+    transition: none;
+  }
+}

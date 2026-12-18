@@ -1,0 +1,8 @@
+{
+  "name": "briefdesk-api-local",
+  "private": true,
+  "description": "Local start helper only. The api deploys from its Dockerfile; this file isn't used in production.",
+  "scripts": {
+    "start": ".venv/bin/uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"
+  }
+}
