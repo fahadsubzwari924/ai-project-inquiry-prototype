@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import type { BriefDetail } from "@/lib/types";
 import { useToast } from "@/components/toast";
-import { FieldError, InfoTip, btn, field, useFocusHeading } from "@/components/ui";
+import { BackLink, FieldError, InfoTip, PageIntro, btn, card, field, useFocusHeading } from "@/components/ui";
 
 type Values = { title: string; client_type: string; budget: string; brief: string };
 type Errors = Partial<Record<keyof Values, string>>;
@@ -72,20 +72,14 @@ export function BriefForm() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <div>
-        <Link href="/" className="text-sm font-medium text-accent hover:underline">
-          Back to inquiries
-        </Link>
-        <h1 ref={heading} tabIndex={-1} className="mt-2 text-2xl font-semibold tracking-tight outline-none sm:text-3xl">
-          Add brief
-        </h1>
-        <p className="mt-2 text-muted">
-          Paste an anonymized project inquiry. It gets the next free ID and today&apos;s date, and only this browser
-          can see it. Then run the analysis to match it against your project library.
-        </p>
-      </div>
+      <PageIntro
+        back={<BackLink href="/">All inquiries</BackLink>}
+        headingRef={heading}
+        title="Add brief"
+        lead="Paste an anonymized project inquiry. After you save it, run the analysis to match it against your project library."
+      />
 
-      <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 sm:p-6">
+      <form noValidate onSubmit={(e) => void submit(e)} className={`${card} flex flex-col gap-6 p-5 sm:p-8`}>
         <div>
           <label htmlFor="title" className="text-sm font-medium">
             Title <span className="text-muted">(required)</span>
@@ -98,7 +92,7 @@ export function BriefForm() {
             onChange={set("title")}
             aria-invalid={!!errors.title}
             aria-describedby={errors.title ? "title-error" : undefined}
-            className={`${field} mt-1 h-10`}
+            className={`${field} mt-1.5`}
             placeholder="Billing integration for plan changes"
           />
           <FieldError id="title-error" message={errors.title} />
@@ -116,7 +110,7 @@ export function BriefForm() {
               onChange={set("client_type")}
               aria-invalid={!!errors.client_type}
               aria-describedby={errors.client_type ? "client_type-error" : undefined}
-              className={`${field} mt-1 h-10`}
+              className={`${field} mt-1.5`}
               placeholder="Subscription app, Germany"
             />
             <FieldError id="client_type-error" message={errors.client_type} />
@@ -133,7 +127,7 @@ export function BriefForm() {
               onChange={set("budget")}
               aria-invalid={!!errors.budget}
               aria-describedby={errors.budget ? "budget-error" : undefined}
-              className={`${field} mt-1 h-10`}
+              className={`${field} mt-1.5`}
               placeholder="EUR 15,000"
             />
             <FieldError id="budget-error" message={errors.budget} />

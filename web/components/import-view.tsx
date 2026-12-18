@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "@/lib/api";
-import type { ImportResult, Workspace } from "@/lib/types";
-import { InfoTip, btn, field, useFocusHeading } from "@/components/ui";
+import type { ImportResult, PullResult, Workspace } from "@/lib/types";
+import { Disclosure, InfoTip, PageIntro, btn, card, field, useFocusHeading } from "@/components/ui";
 
 const MAX_BYTES = 200 * 1024;
 const IMPORT_ERROR = "Couldn't import. Nothing was changed. Please try again.";
@@ -28,6 +28,96 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     >
       {copied ? "Copied" : label}
     </button>
+  );
+}
+
+function ResultBox({ result, heading }: { result: ImportResult; heading?: string }) {
+  return (
+    <div role="status" className="bd-in rounded-md bg-success-soft p-4 text-sm">
+      {heading && <p className="text-muted">{heading}</p>}
+      <p className="font-semibold">
+        {result.created} new, {result.updated} updated, {result.unchanged} unchanged
+      </p>
+      {result.rows.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1">
+          {result.rows.map((r) => (
+            <li key={r.id}>
+              <Link href={`/briefs/${encodeURIComponent(r.id)}`} className="inline-flex min-h-6 items-center font-mono text-accent hover:underline">
+                {r.id}
+              </Link>{" "}
+              <span className="text-muted">{r.outcome}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {result.skipped.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1 text-warn">
+          {result.skipped.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      )}
+      <Link href="/" className="mt-3 inline-flex min-h-8 items-center font-medium text-accent hover:underline">
+        See the inquiry list
+      </Link>
+    </div>
+  );
+}
+
+// "Pull from REST API": the api fetches briefs from a sample REST source (in a real build, the
+// client's own API) and imports them with the same ID matching as a CSV.
+function PullSection({ onDone }: { onDone: () => void }) {
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<PullResult | null>(null);
+  const [error, setError] = useState("");
+  const busy = useRef(false);
+
+  async function pull() {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError("");
+    setResult(null);
+    const res = await api<PullResult>("/import/pull", { method: "POST", fallback: IMPORT_ERROR });
+    busy.current = false;
+    setPending(false);
+    if (res.ok) {
+      setResult(res.data);
+      onDone();
+    } else setError(res.message);
+  }
+
+  return (
+    <section aria-labelledby="pull-heading" className={`${card} flex flex-col gap-4 p-5 sm:p-8`}>
+      <div>
+        <h2 id="pull-heading" className="text-lg font-semibold">
+          Pull from a REST API
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Pulls from a sample inquiry API. In the real build this points at your system. The same id matching
+          applies, so pulling twice never creates a duplicate.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => void pull()} disabled={pending} className={btn.primary}>
+          {pending ? "Pulling briefs..." : "Pull from REST API"}
+        </button>
+        <a href="/api/sample-source/briefs" target="_blank" rel="noopener" className={btn.quiet}>
+          See the sample feed
+        </a>
+      </div>
+      {error && (
+        <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
+          {error}
+        </p>
+      )}
+      {result && (
+        <ResultBox
+          result={result}
+          heading={`Pulled ${typeof result.fetched === "number" ? `${result.fetched} ${result.fetched === 1 ? "brief" : "briefs"} ` : ""}from ${result.source || "the sample source"}`}
+        />
+      )}
+    </section>
   );
 }
 
@@ -135,31 +225,29 @@ export function ImportView() {
   -d '{"briefs":[{"id":"INQ-3001","received_at":"2026-12-18","client":"Online shop","title":"Returns portal","budget":"EUR 7,000","brief":"We need a returns portal for our online shop."}]}'`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="max-w-2xl">
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">
-          Import briefs
-        </h1>
-        <p className="mt-2 text-muted">
-          Bring in inquiries from a CSV file or through the API. Rows are matched by their <code className="font-mono text-sm">id</code>, so
-          importing the same brief twice never creates a duplicate.
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <PageIntro
+        headingRef={heading}
+        title="Import briefs"
+        lead="Add inquiries from a CSV or pull them from a REST API. Rows are matched by id, so importing the same brief twice updates it and never creates a duplicate. New briefs show up in the inquiry list, ready to analyse."
+      />
 
-      <section aria-labelledby="csv-heading" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
-        <div className="flex flex-wrap items-center gap-1">
-          <h2 id="csv-heading" className="text-lg font-semibold">
-            Import from CSV
-          </h2>
-          <InfoTip label="How the import matches rows">
-            <span className="block">Same id and same text: unchanged. Same id with new text: updated, and the brief is marked &quot;Brief changed&quot;; your questions and decision stay.</span>
-            <span className="mt-1 block">New id: added as &quot;Not analysed&quot;. A row without an id is skipped and listed.</span>
-          </InfoTip>
+      <section aria-labelledby="csv-heading" className={`${card} flex flex-col gap-5 p-5 sm:p-8`}>
+        <div>
+          <div className="flex flex-wrap items-center gap-1">
+            <h2 id="csv-heading" className="text-lg font-semibold">
+              Import from CSV
+            </h2>
+            <InfoTip label="How the import matches rows">
+              <span className="block">Same id and same text: unchanged. Same id with new text: updated, and the brief is marked &quot;Brief changed&quot;; your questions and decision stay.</span>
+              <span className="mt-1 block">New id: added as &quot;Not analysed&quot;. A row without an id is skipped and listed.</span>
+            </InfoTip>
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            Header row: <code className="font-mono text-xs break-all">id,received_at,client,title,budget,brief</code>. Up to 20 briefs and
+            200 KB per import.
+          </p>
         </div>
-        <p className="text-sm text-muted">
-          Columns, with a header row: <code className="font-mono text-xs break-all">id,received_at,client,title,budget,brief</code>. Up to 20
-          briefs per import, 200 KB per file, 50 briefs per workspace.
-        </p>
 
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={loadingSample || pending} onClick={() => void loadSample("sample")} className={btn.secondary}>
@@ -187,7 +275,7 @@ export function ImportView() {
               setResult(null);
             }}
             spellCheck={false}
-            className={`${field} mt-1 font-mono text-xs leading-relaxed disabled:opacity-60`}
+            className={`${field} mt-1.5 font-mono text-xs leading-relaxed disabled:opacity-60 sm:text-xs`}
             placeholder={"id,received_at,client,title,budget,brief\nINQ-3001,2026-12-18,Online shop,Returns portal,\"EUR 7,000\",We need a returns portal."}
           />
         </div>
@@ -223,59 +311,29 @@ export function ImportView() {
           )}
         </div>
 
-        <div>
+        <div className="border-t border-border pt-5">
           <button type="button" onClick={() => void runImport()} disabled={pending} className={btn.primary}>
             {pending ? "Importing..." : "Import CSV"}
           </button>
         </div>
 
         {error && (
-          <p role="alert" className="rounded-md border border-danger px-3 py-2 text-sm font-medium text-danger">
+          <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
             {error}
           </p>
         )}
 
-        {result && (
-          <div role="status" className="rounded-md border border-success bg-surface p-4 text-sm">
-            <p className="font-semibold">
-              {result.created} new, {result.updated} updated, {result.unchanged} unchanged
-            </p>
-            {result.rows.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1">
-                {result.rows.map((r) => (
-                  <li key={r.id}>
-                    <Link href={`/briefs/${encodeURIComponent(r.id)}`} className="font-mono text-accent hover:underline">
-                      {r.id}
-                    </Link>{" "}
-                    <span className="text-muted">{r.outcome}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {result.skipped.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1 text-warn">
-                {result.skipped.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            )}
-            <Link href="/" className="mt-3 inline-flex min-h-8 items-center font-medium text-accent hover:underline">
-              See the inquiry list
-            </Link>
-          </div>
-        )}
+        {result && <ResultBox result={result} />}
       </section>
 
-      <section aria-labelledby="api-heading" className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
-        <div className="flex flex-wrap items-center gap-1">
-          <h2 id="api-heading" className="text-lg font-semibold">
-            Import with the REST API
-          </h2>
-          <InfoTip label="About the import token">
-            The token names this workspace, so a script or your inquiry tool can send briefs here. The same matching
-            rules apply. A wrong token gets an error and nothing is imported. Reset keeps the token.
-          </InfoTip>
-        </div>
+      <PullSection onDone={() => void loadWorkspace()} />
+
+      <Disclosure summary="Import with the REST API (your token and an example request)">
+        <div className="flex min-w-0 flex-col gap-4">
+        <p className="text-muted">
+          For a script or your inquiry tool. The token names this workspace; the same matching rules apply. A wrong token
+          gets an error and nothing is imported. Reset keeps the token.
+        </p>
         <div>
           <p className="text-sm font-medium">Your import token</p>
           {wsError ? (
@@ -287,7 +345,7 @@ export function ImportView() {
             </div>
           ) : (
             <div className="mt-1 flex flex-wrap items-center gap-3">
-              <code className="rounded-md border border-border bg-ground px-3 py-2 font-mono text-sm break-all">{token || "Loading..."}</code>
+              <code className="rounded-md bg-subtle px-3 py-2 font-mono text-sm break-all">{token || "Loading..."}</code>
               <CopyButton text={token} label="Copy token" />
             </div>
           )}
@@ -298,11 +356,12 @@ export function ImportView() {
             <p className="text-sm font-medium">Example request</p>
             <CopyButton text={token ? curl : ""} label="Copy command" />
           </div>
-          <pre className="mt-2 max-w-full overflow-x-auto rounded-md border border-border bg-ground p-3 font-mono text-xs leading-relaxed">
+          <pre className="mt-2 max-w-full overflow-x-auto rounded-md bg-subtle p-3 font-mono text-xs leading-relaxed">
             {curl}
           </pre>
         </div>
-      </section>
+        </div>
+      </Disclosure>
     </div>
   );
 }

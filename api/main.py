@@ -27,7 +27,7 @@ log = logging.getLogger("briefdesk")
 ON_RAILWAY = bool(os.getenv("RAILWAY_ENVIRONMENT_NAME") or os.getenv("RAILWAY_ENVIRONMENT"))
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "1" if ON_RAILWAY else "0") == "1"
 COOKIE_MAX_AGE = 30 * 24 * 3600
-NO_WORKSPACE_PATHS = ("/api/health", "/api/exists/", "/api/import/sample")
+NO_WORKSPACE_PATHS = ("/api/health", "/api/exists/", "/api/import/sample", "/api/sample-source/")
 
 
 def cleanup() -> None:
@@ -114,5 +114,5 @@ async def unhandled(request: Request, exc: Exception):
     return JSONResponse({"message": "Something went wrong on our side. Please try again."}, status_code=500)
 
 
-for r in (health.router, briefs.router, runs.router, imports.router, projects.router, workspace.router):
+for r in (health.router, briefs.router, runs.router, imports.router, imports.source_router, projects.router, workspace.router):
     app.include_router(r)

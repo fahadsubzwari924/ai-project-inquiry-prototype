@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { Project } from "@/lib/types";
 import { ProjectForm } from "@/components/project-form";
 import { useToast } from "@/components/toast";
-import { ConfirmPanel, ErrorBox, btn, useFocusHeading } from "@/components/ui";
+import { BackLink, ConfirmPanel, ErrorBox, PageIntro, btn, card, useFocusHeading } from "@/components/ui";
 
 type State =
   | { kind: "loading" }
@@ -17,15 +16,9 @@ type State =
 
 function BackLinks({ from }: { from: string | null }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
-      {from && (
-        <Link href={`/briefs/${encodeURIComponent(from)}`} className="text-accent hover:underline">
-          Back to {from}
-        </Link>
-      )}
-      <Link href="/projects" className="text-accent hover:underline">
-        Project library
-      </Link>
+    <div className="flex flex-wrap gap-x-5 gap-y-1">
+      {from && <BackLink href={`/briefs/${encodeURIComponent(from)}`}>{`Back to ${from}`}</BackLink>}
+      <BackLink href="/projects">Project library</BackLink>
     </div>
   );
 }
@@ -91,13 +84,15 @@ export function ProjectView({ id }: { id: string }) {
   if (editing)
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
-        <div>
-          <BackLinks from={from} />
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Edit <span className="font-mono">{p.id}</span>
-          </h1>
-          <p className="mt-2 text-muted">Changes apply to the next analysis run. Existing matches keep their link to this record.</p>
-        </div>
+        <PageIntro
+          back={<BackLinks from={from} />}
+          title={
+            <>
+              Edit <span className="font-mono">{p.id}</span>
+            </>
+          }
+          lead="Changes apply to the next analysis run. Existing matches keep their link to this record."
+        />
         <ProjectForm
           project={p}
           onSaved={(saved) => {
@@ -114,12 +109,13 @@ export function ProjectView({ id }: { id: string }) {
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-3">
         <BackLinks from={from} />
-        <h1 ref={heading} tabIndex={-1} dir="auto" className="text-2xl font-semibold tracking-tight break-words outline-none sm:text-3xl">
+        <h1 ref={heading} tabIndex={-1} dir="auto" className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">
           <span className="font-mono text-xl text-muted sm:text-2xl">{p.id}</span> {p.title}
         </h1>
         <p dir="auto" className="text-sm text-muted">
           {p.client_type || "Client type not stated"} · {p.finished_on ? `Finished on ${p.finished_on}` : "Finish date not stated"}
         </p>
+        <p className="text-sm text-muted">This is the source record the analysis links to. Edit it and the next run uses the new text.</p>
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={() => setEditing(true)} className={btn.secondary}>
             Edit
@@ -127,14 +123,14 @@ export function ProjectView({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => setDeleting("open")}
-            className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-danger hover:bg-surface"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-danger transition hover:bg-danger-soft"
           >
             Delete project
           </button>
         </div>
       </div>
 
-      <section className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 sm:p-6">
+      <section className={`${card} flex flex-col gap-6 p-5 sm:p-8`}>
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Summary</h2>
           <p dir="auto" className="mt-1 whitespace-pre-wrap break-words leading-relaxed">{p.summary}</p>
@@ -177,7 +173,7 @@ function TagList({ label, tags }: { label: string; tags: string[] }) {
       {tags.length ? (
         <ul className="mt-2 flex flex-wrap gap-2">
           {tags.map((t) => (
-            <li key={t} dir="auto" className="max-w-full rounded-sm border border-border bg-ground px-2 py-0.5 text-sm break-words">
+            <li key={t} dir="auto" className="max-w-full rounded-full bg-subtle px-3 py-1 text-sm break-words">
               {t}
             </li>
           ))}

@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import type { Project } from "@/lib/types";
-import { FieldError, InfoTip, btn, field } from "@/components/ui";
+import { FieldError, InfoTip, btn, card, field } from "@/components/ui";
 
 type Values = {
   title: string;
@@ -118,7 +118,7 @@ export function ProjectForm({
         placeholder={opts.placeholder}
         aria-invalid={!!errors[k]}
         aria-describedby={[opts.help ? `${k}-help` : "", errors[k] ? `${k}-error` : ""].filter(Boolean).join(" ") || undefined}
-        className={`${field} mt-1 h-10`}
+        className={`${field} mt-1.5`}
       />
       {opts.help && (
         <p id={`${k}-help`} className="mt-1 text-xs text-muted">
@@ -130,7 +130,7 @@ export function ProjectForm({
   );
 
   return (
-    <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 sm:p-6">
+    <form noValidate onSubmit={(e) => void submit(e)} className={`${card} flex flex-col gap-6 p-5 sm:p-8`}>
       {input("title", "Title", { required: true, placeholder: "Ticket check-in app for a music festival" })}
       <div className="grid gap-5 sm:grid-cols-2">
         {input("client_type", "Client type", { placeholder: "Event organiser" })}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { QUESTION_ORIGIN, type BriefDetail, type Question } from "@/lib/types";
 import { useToast } from "@/components/toast";
-import { InfoTip, btn, field } from "@/components/ui";
+import { Step, btn, field } from "@/components/ui";
 
 type Editing = { kind: "add" } | { kind: "edit"; qid: number } | null;
 
@@ -45,35 +45,20 @@ export function QuestionList({ brief, onChange }: { brief: BriefDetail; onChange
   }
 
   return (
-    <section aria-labelledby="questions-heading" className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="questions-heading" className="flex items-center gap-1 text-lg font-semibold">
-          Open questions <span className="font-normal text-muted">({brief.questions.length})</span>
-          <InfoTip label="About open questions">
-            What to ask the client before you quote, each with the reason it came up. Edit or add your own; they stay
-            when the analysis runs again. Nothing is sent to the client.
-          </InfoTip>
-        </h2>
-        {editing?.kind !== "add" && (
-          <button type="button" onClick={() => setEditing({ kind: "add" })} className={btn.secondary}>
-            Add question
-          </button>
-        )}
-      </div>
-
-      {editing?.kind === "add" && (
-        <QuestionEditor
-          initial=""
-          path={base}
-          method="POST"
-          onDone={(b) => {
-            onChange(b);
-            setEditing(null);
-          }}
-          onCancel={() => setEditing(null)}
-        />
-      )}
-
+    <Step
+      n={3}
+      id="step-questions"
+      title={
+        <>
+          Questions to ask <span className="font-normal text-muted">({brief.questions.length})</span>
+        </>
+      }
+      hint={
+        brief.analysis
+          ? `${brief.analysis.mode === "keyword" ? "The keyword rules" : "The AI"} suggested what to ask about anything unclear. Edit these or add your own before you contact the client.`
+          : "Run the analysis for suggested questions, or add your own now."
+      }
+    >
       {brief.questions.length === 0 && editing?.kind !== "add" && (
         <p className="text-sm text-muted">No open questions yet. Run the analysis, or add your own.</p>
       )}
@@ -94,16 +79,16 @@ export function QuestionList({ brief, onChange }: { brief: BriefDetail; onChange
               />
             </li>
           ) : (
-            <li key={q.id} className="rounded-md border border-border p-3">
+            <li key={q.id} className="rounded-md border border-border p-4">
               <p dir="auto" className="font-medium break-words">{q.text}</p>
               {q.reason && (
                 <p dir="auto" className="mt-1 text-sm break-words text-muted">
                   Why: {q.reason}
                 </p>
               )}
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <span
-                  className={`rounded-sm px-2 py-0.5 text-xs font-medium ${q.origin === "ai" ? "bg-ground text-muted" : "bg-accent-soft text-accent"}`}
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${q.origin === "ai" ? "bg-subtle text-muted" : "bg-accent-soft text-accent"}`}
                 >
                   {QUESTION_ORIGIN[q.origin]}
                 </span>
@@ -115,7 +100,7 @@ export function QuestionList({ brief, onChange }: { brief: BriefDetail; onChange
                     type="button"
                     disabled={busyId === q.id}
                     onClick={() => void remove(q, i)}
-                    className={`${btn.quiet} text-danger hover:bg-ground`}
+                    className={`${btn.quiet} text-danger hover:bg-danger-soft`}
                   >
                     {busyId === q.id ? "Deleting..." : "Delete"}
                   </button>
@@ -125,8 +110,27 @@ export function QuestionList({ brief, onChange }: { brief: BriefDetail; onChange
           ),
         )}
       </ul>
-      <p className="text-xs text-muted">Your questions are kept when the analysis runs again.</p>
-    </section>
+      {editing?.kind === "add" && (
+        <QuestionEditor
+          initial=""
+          path={base}
+          method="POST"
+          onDone={(b) => {
+            onChange(b);
+            setEditing(null);
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted">Your questions are kept when the analysis runs again.</p>
+        {editing?.kind !== "add" && (
+          <button type="button" onClick={() => setEditing({ kind: "add" })} className={btn.secondary}>
+            Add question
+          </button>
+        )}
+      </div>
+    </Step>
   );
 }
 

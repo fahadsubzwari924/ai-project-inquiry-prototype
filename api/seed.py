@@ -677,3 +677,27 @@ SAMPLE_CSV = _csv(
     ]
 )
 UPDATED_2041_CSV = _csv([_row("INQ-2041", UPDATED_2041_TEXT)])
+
+# Built-in sample feed for "Pull from REST API" (seed v1). It stands in for an inquiry source
+# such as a CRM or a website form endpoint. INQ-2041 and INQ-2045 carry exactly their stored text,
+# so the first pull shows 1 new, 0 updated, 2 unchanged and a repeat pull 0 new, 0 updated,
+# 3 unchanged (build-spec §4, F2).
+SAMPLE_FEED_NAME = "Sample inquiry feed"
+INQ_2061_TEXT = (
+    "We're an architecture firm with about 40 staff. Clients ask for drawings and contracts by email, "
+    "and we lose track of which version they have. We want a client portal where each client logs in, "
+    "sees only their own projects, downloads the latest documents and leaves comments on a drawing. "
+    "Our team should upload files and see who opened what. We'd like a first version by April."
+)
+SAMPLE_FEED_BRIEFS = [
+    _row("INQ-2041"),
+    _row("INQ-2045"),
+    {
+        "id": "INQ-2061",
+        "received_at": "2026-12-18",
+        "client": "Architecture firm",
+        "title": "Client portal for project documents",
+        "budget": "EUR 14,000",
+        "brief": INQ_2061_TEXT,
+    },
+]

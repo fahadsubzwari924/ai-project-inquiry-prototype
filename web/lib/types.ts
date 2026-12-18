@@ -75,6 +75,9 @@ export type ImportResult = {
   rows: { id: string; outcome: "new" | "updated" | "unchanged" }[];
 };
 
+// POST /api/import/pull: the same result, plus where the briefs came from.
+export type PullResult = ImportResult & { fetched?: number; source?: string; source_path?: string };
+
 export const RUN_LABEL: Record<RunStatus, string> = {
   "Not analysed": "Run analysis",
   Analysed: "Run again",

@@ -9,7 +9,12 @@ New id -> new inquiry. Row without id -> skipped and listed. One import = one tr
 import csv
 import io
 import json
+import logging
+import os
 import re
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import date
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
@@ -20,10 +25,17 @@ from sqlalchemy import select
 from common import MAX_BRIEFS, count_briefs, today
 from db import SessionLocal
 from models import Brief, BriefImport, Workspace
-from seed import SAMPLE_CSV, UPDATED_2041_CSV
+from seed import SAMPLE_CSV, SAMPLE_FEED_BRIEFS, SAMPLE_FEED_NAME, UPDATED_2041_CSV
 from simulate import apply_slow_error
 
+log = logging.getLogger("briefdesk.imports")
 router = APIRouter(prefix="/api/import")
+source_router = APIRouter()
+
+FEED_PATH = "/api/sample-source/briefs"
+FEED_TIMEOUT_S = 5
+MSG_SOURCE = "Couldn't reach the brief source. Nothing was changed."
+PULL_SOURCE_LABEL = "REST API (pull)"  # import history label (build-spec §4)
 
 MAX_BYTES = 200 * 1024
 MAX_ROWS = 20
@@ -207,6 +219,56 @@ async def import_file(request: Request, file: UploadFile = File(...)):
         return _json({"message": "Save the CSV as UTF-8 and try again."}, 400)
     rows = parse_csv(text)
     return await run_in_threadpool(import_rows, wid, rows, "CSV")
+
+
+@source_router.get("/api/sample-source/briefs")
+def sample_source_briefs():
+    """The built-in inquiry feed that "Pull from REST API" reads. Public, read-only, fixed content."""
+    return {"source": SAMPLE_FEED_NAME, "briefs": SAMPLE_FEED_BRIEFS}
+
+
+def _source_url(port: int) -> str:
+    """The pull source comes from config only: PULL_SOURCE_URL (set by whoever deploys), else the
+    built-in sample route on this same server (loopback plus its own port). Nothing from the
+    request chooses it, so a visitor can't make the server fetch an address of their choice."""
+    configured = os.getenv("PULL_SOURCE_URL", "").strip()
+    if configured and urllib.parse.urlsplit(configured).scheme in ("http", "https"):
+        return configured
+    return f"http://127.0.0.1:{port}{FEED_PATH}"
+
+
+def _fetch_feed(port: int) -> list[dict]:
+    """GET the configured REST source and turn its "briefs" list into import rows."""
+    url = _source_url(port)
+    try:
+        with urllib.request.urlopen(url, timeout=FEED_TIMEOUT_S) as resp:
+            raw = resp.read(MAX_BYTES + 1)
+    except (urllib.error.URLError, TimeoutError, OSError):
+        log.warning("brief source fetch did not answer")
+        _bad(MSG_SOURCE, 502)
+    if len(raw) > MAX_BYTES:
+        _bad(MSG_TOO_BIG, 413)
+    try:
+        body = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        _bad(MSG_SOURCE, 502)
+    briefs = body.get("briefs") if isinstance(body, dict) else None
+    if not isinstance(briefs, list) or not all(isinstance(x, dict) for x in briefs):
+        _bad(MSG_SOURCE, 502)
+    return [{k: ("" if x.get(k) is None else str(x.get(k))) for k in COLUMNS} for x in briefs]
+
+
+@router.post("/pull")
+async def pull_from_source(request: Request):
+    """Pull briefs from the REST source and import them with the same ID rules and caps."""
+    await run_in_threadpool(apply_slow_error, request, MSG_ERROR)
+    wid = getattr(request.state, "ws_id", None)
+    if not wid:
+        return _json({"message": "No workspace. Reload the page."}, 401)
+    server = request.scope.get("server") or ("127.0.0.1", 8000)
+    rows = await run_in_threadpool(_fetch_feed, int(server[1]))
+    result = await run_in_threadpool(import_rows, wid, rows, PULL_SOURCE_LABEL)
+    return {**result, "fetched": len(rows), "source": SAMPLE_FEED_NAME, "source_path": FEED_PATH}
 
 
 @router.get("/sample")

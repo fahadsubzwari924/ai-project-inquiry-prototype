@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { plural, type ProjectList as List } from "@/lib/types";
-import { ErrorBox, InfoTip, btn, useFocusHeading } from "@/components/ui";
+import { Caret, ErrorBox, InfoTip, PageIntro, btn, card, useFocusHeading } from "@/components/ui";
 
 type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; data: List };
 
@@ -26,31 +26,28 @@ export function ProjectList() {
   const full = state.kind === "ready" && projects.length >= state.data.limit;
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <h1 ref={heading} tabIndex={-1} className="flex items-center gap-1 text-2xl font-semibold tracking-tight outline-none sm:text-3xl">
-            Project library
-          </h1>
-          <p className="mt-2 text-muted">
-            Your past projects. The analysis searches these records and links every match back here. Add or edit a
-            record and the next run uses it.
-          </p>
-        </div>
-        {full ? (
-          <p className="max-w-xs text-sm text-muted">The library holds up to 50 projects in this demo. Delete some or reset the demo.</p>
-        ) : (
-          <Link href="/projects/new" className={`${btn.primary} min-h-11 shrink-0 px-5`}>
-            Add project
-          </Link>
-        )}
-      </section>
+    <div className="flex flex-col gap-8">
+      <PageIntro
+        headingRef={heading}
+        title="Project library"
+        lead="Your past projects. The analysis searches these records and links every match back here; add or edit one and the next run uses it."
+        action={
+          full ? (
+            <p className="max-w-xs text-sm text-muted">The library holds up to 50 projects in this demo. Delete some or reset the demo.</p>
+          ) : (
+            <Link href="/projects/new" className={`${btn.primary} shrink-0`}>
+              Add project
+            </Link>
+          )
+        }
+      />
 
-      <section aria-labelledby="projects-heading" className="rounded-lg border border-border bg-surface">
-        <div className="flex items-center gap-1 border-b border-border p-4 sm:px-6">
+      <section aria-labelledby="projects-heading" className={card}>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-5 py-3">
           <h2 id="projects-heading" className="text-lg font-semibold">
-            {state.kind === "ready" ? plural(projects.length, "project") : "Projects"}
+            Past projects (the AI searches these)
           </h2>
+          {state.kind === "ready" && <span className="text-sm text-muted">{plural(projects.length, "project")}</span>}
           <InfoTip label="How the library is used">
             The AI agent has two tools: one searches the title, summary, capabilities and integrations of these
             records; the other opens one record. A match is only shown if the agent opened that record in the same
@@ -91,17 +88,16 @@ export function ProjectList() {
               <li key={p.id}>
                 <Link
                   href={`/projects/${encodeURIComponent(p.id)}`}
-                  className="grid gap-1 p-4 hover:bg-ground sm:grid-cols-[5.5rem_minmax(0,1fr)_7rem] sm:items-start sm:gap-4 sm:px-6"
+                  className="group flex items-center gap-4 px-5 py-4 transition hover:bg-subtle"
                 >
-                  <span className="font-mono text-xs text-muted sm:pt-1">{p.id}</span>
-                  <span className="min-w-0">
-                    <span dir="auto" className="block font-medium break-words text-text">{p.title}</span>
-                    <span dir="auto" className="block text-sm break-words text-muted">
-                      {p.client_type || "Client type not stated"}
-                      {p.capabilities.length > 0 && ` · ${p.capabilities.slice(0, 4).join(", ")}`}
+                  <span className="min-w-0 flex-1">
+                    <span dir="auto" className="block font-medium break-words text-text group-hover:text-accent">{p.title}</span>
+                    <span dir="auto" className="mt-0.5 block text-sm break-words text-muted">
+                      <span className="font-mono text-xs">{p.id}</span> · {p.client_type || "Client type not stated"} ·{" "}
+                      {p.finished_on ?? "No date"}
                     </span>
                   </span>
-                  <span className="text-sm text-muted sm:pt-0.5 sm:text-right">{p.finished_on ?? "No date"}</span>
+                  <Caret className="hidden text-muted sm:block" />
                 </Link>
               </li>
             ))}
