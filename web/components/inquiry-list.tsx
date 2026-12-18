@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { plural, type BriefList, type BriefSummary } from "@/lib/types";
+import { ExplainerVideo } from "@/components/explainer-video";
+import { OwnDataPanel } from "@/components/own-data-guide";
 import { Caret, Chip, Disclosure, ErrorBox, RunsChip, btn, card, field, useFocusHeading } from "@/components/ui";
 
 type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; data: BriefList };
@@ -109,33 +111,32 @@ export function InquiryList() {
                 BriefDesk reads a project inquiry, finds your past projects that match it and lists what to ask the
                 client before you quote.
               </p>
+              <div className="mt-3">
+                <ExplainerVideo />
+              </div>
             </div>
             <div className="shrink-0">
               <RunsChip runsLeft={state.kind === "ready" ? state.data.runs_left : null} runsLimit={state.kind === "ready" ? state.data.runs_limit : 10} />
             </div>
           </div>
 
-          <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">How it works</h2>
-            <div className="mt-3">
-              <FlowDiagram />
-            </div>
-          </div>
+          <OwnDataPanel />
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            {sample ? (
-              <Link href={`/briefs/${encodeURIComponent(sample.id)}`} className={`${btn.primary} min-h-12 px-6 text-base`}>
-                Start with a sample brief
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-muted">Or explore the sample inquiries below.</p>
+            {sample && (
+              <Link href={`/briefs/${encodeURIComponent(sample.id)}`} className={`${btn.secondary} shrink-0`}>
+                Review next brief
                 <Caret />
               </Link>
-            ) : (
-              <span className={`${btn.primary} min-h-12 px-6 text-base opacity-60`} aria-disabled="true">
-                Start with a sample brief
-              </span>
             )}
-            <Link href="/briefs/new" className={`${btn.secondary} min-h-12 px-6 text-base`}>
-              Try your own brief
-            </Link>
+          </div>
+        </div>
+
+        <div className="border-t border-border bg-subtle px-6 py-6 sm:px-10">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">How it works</h2>
+          <div className="mt-3">
+            <FlowDiagram />
           </div>
         </div>
       </section>

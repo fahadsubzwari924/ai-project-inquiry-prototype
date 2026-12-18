@@ -48,6 +48,9 @@ Add to a page URL; the page forwards it to the api.
 - `?simulate=seeded` (no model call: sample analysis on sample briefs, keyword matching on your own; sticky for the tab)
 - `?simulate=timeout` (the next run times out after 3 s; also the "Demo: make the next run time out" checkbox)
 - `?simulate=limit` (the run is refused as if today's limit were reached)
+- `?video=off` on `/` (skips the first-visit explainer video without remembering it; "Watch how it works" still opens it)
+
+The start page plays a 25-second explainer (`web/public/briefdesk-explainer.mp4`) once per browser, muted, with "Sound on" and "Skip"; closing it is remembered in localStorage (`bd_explainer_seen`).
 
 ## Limits in this demo
 10 AI runs per workspace per UTC day, 20 per network per hour, 100 per server per day. Briefs up to 6,000 characters, questions up to 300, imports up to 20 briefs and 200 KB, 50 briefs and 50 projects per workspace. Workspaces unused for 7 days are deleted. Reset deletes your workspace's data for good and restores the sample set.

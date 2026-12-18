@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import type { BriefDetail } from "@/lib/types";
 import { useToast } from "@/components/toast";
+import { OwnDataSteps } from "@/components/own-data-guide";
 import { BackLink, FieldError, InfoTip, PageIntro, btn, card, field, useFocusHeading } from "@/components/ui";
 
 type Values = { title: string; client_type: string; budget: string; brief: string };
@@ -78,6 +79,8 @@ export function BriefForm() {
         title="Add brief"
         lead="Paste an anonymized project inquiry. After you save it, run the analysis to match it against your project library."
       />
+
+      <OwnDataSteps current={2} />
 
       <form noValidate onSubmit={(e) => void submit(e)} className={`${card} flex flex-col gap-6 p-5 sm:p-8`}>
         <div>

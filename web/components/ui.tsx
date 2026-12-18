@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 
 // Shared class strings so every button, field and card looks the same.
 export const btn = {
@@ -270,13 +271,15 @@ export function ConfirmPanel({
     };
   }, []);
 
-  return (
+  // Rendered into <body>: inside the header (which has a backdrop-filter) a fixed overlay would be
+  // positioned against the header and land partly above the screen (BUG-01).
+  return createPortal(
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-text/30 p-4 backdrop-blur-[2px] sm:items-center" onClick={() => !pending && onCancel()}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bd-in w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-pop"
+        className="bd-in max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-pop"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id={titleId} className="text-lg font-semibold">
@@ -297,7 +300,8 @@ export function ConfirmPanel({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
