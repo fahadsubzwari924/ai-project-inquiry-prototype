@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { DemoTourGate } from "@/components/demo-tour-gate";
 import { DataNotice, SiteHeader, PRODUCT_NAME } from "@/components/site-header";
 import { ToastProvider } from "@/components/toast";
 import "./globals.css";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <footer className="border-t border-border py-8 text-center text-xs text-muted">
             BriefDesk prototype with anonymized sample data.
           </footer>
+          <DemoTourGate />
         </ToastProvider>
       </body>
     </html>

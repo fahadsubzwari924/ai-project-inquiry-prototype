@@ -172,11 +172,15 @@ export function ExplainerVideo() {
 
   useEffect(() => {
     if (readSeen()) return;
-    if (new URLSearchParams(window.location.search).get("video") === "off") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("video") === "off" || params.get("demo") === "1") return;
     // Wait until the page has loaded, so the video never competes with the page's own requests.
+    // Never during the demo tour (it sets data-demo-tour on <html>).
     let timer: ReturnType<typeof setTimeout> | undefined;
     const show = () => {
-      timer = setTimeout(() => setOpen("auto"), 400);
+      timer = setTimeout(() => {
+        if (!document.documentElement.dataset.demoTour) setOpen("auto");
+      }, 400);
     };
     if (document.readyState === "complete") show();
     else window.addEventListener("load", show, { once: true });
